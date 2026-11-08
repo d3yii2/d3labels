@@ -79,6 +79,10 @@ class D3RefList extends D3Widget
         foreach ($query->asArray()->all() as $record) {
             $refModelClass = $sysClassList[$record['ref_class_sys_model_id']];
             $modelRefClass = new $refModelClass($record['ref_record_id']);
+            /** ignore deleted records */
+            if (method_exists($modelRefClass, 'isDeleted') && $modelRefClass->isDeleted()) {
+                continue;
+            }
             if ($modelRefClass->isRefRecord()) {
                 $modelRefs[] = $modelRefClass;
             }
