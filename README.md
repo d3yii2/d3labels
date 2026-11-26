@@ -675,3 +675,41 @@ Claude Code skill
 `claude/skills/d3labels-ref/SKILL.md` – step-by-step procedure for adding a reference type
 (code constant, presenter, migration, `createRef()`, widget). Copy it to the project's
 `.claude/skills/d3labels-ref/` to use it as `/d3labels-ref`.
+
+# BACKUP
+`d3yii2\d3labels\components\D3LabelsBackup` is a SQL dump extension of
+[d3yii2/d3backupmodules](https://github.com/d3yii2/d3backupmodules) - labels of all records written to a data
+backup, for every table that has label definitions at backup time (labels can be defined for any table):
+```php
+// console.php, component d3backupmodules (CommandRunner)
+'sqlDumpExtensions' => [
+    'd3yii2\d3labels\components\D3LabelsBackup',
+],
+```
+`begin()` tracks the tables of the models with definitions (common or of the company), `end()` selects
+the labels with the written rows as sub query (`SqlDump::getWrittenQuery()`: table + the conditions the
+rows were written with) - one query per table and `d3l_*` table, no id lists.
+Do not call it in the backup components then.
+
+Direct use - `D3LabelsBackup::sqlDump(SqlDump $dump, int $sysCompanyId, array $records)` adds
+the labels of archived records to the SQL data backup of
+[d3yii2/d3backupmodules](https://github.com/d3yii2/d3backupmodules) (`SqlDump`).
+
+`$records` - `[tableName => [recordId, ...], ...]`. For every table:
+- `sys_models.id` - all rows with `sys_models.table_name` = table (one table can have several model
+  classes, e.g. `inv_invoice`: `InvInvoice`, `InvInvoiceForm`), from `SysModelsDictionary::getTableNameList()`;
+- `d3l_definition` - definitions of these models with `sys_company_id IS NULL` (common) or = `$sysCompanyId`;
+- `d3l_label`, `d3l_label_history` - by definition and `model_record_id`;
+- `d3l_time_bomb` - by definition and `record_id`.
+
+Every table is dumped separately and the record ids in chunks of `D3LabelsBackup::$chunkSize`
+(default 1000), so the queries stay small. Rows of different tables do not overlap (a definition
+belongs to one model), so `d3l_*` tables can get several INSERT blocks without duplicates.
+Unknown tables and empty id lists are skipped. Call once per dump - a table given twice would
+duplicate rows.
+
+```php
+// in a BackupBase component, createSqlBackup()
+D3LabelsBackup::sqlDump($dump, $sysCompanyId, ['inv_invoice' => $ids]);
+```
+Notes (`d3l_notes`) and references (`d3l_ref_records`) are not included.
