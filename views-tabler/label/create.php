@@ -17,7 +17,6 @@ if (D3LabelCreate::PLACEMENT_PAGE_BUTTONS === $createButtonPlacement) {
 <?= ThAlertList::widget() ?>
 <div class="card">
     <div class="card-header">
-        <h3 class="card-title"><?= Yii::t('d3labels', 'Labels') ?></h3>
         <?php if (D3LabelCreate::PLACEMENT_TOP === $createButtonPlacement): ?>
             <div class="card-actions"><?= $createButton ?></div>
         <?php endif; ?>
