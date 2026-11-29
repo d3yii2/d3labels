@@ -19,5 +19,8 @@
     "psr-4": {
       "d3labels\\": ""
     }
+  },
+  "extra": {
+    "d3ai-claude": "claude"
   }
 }
