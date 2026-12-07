@@ -59,6 +59,26 @@ original view paths; no application-owned copies or path map are needed. Origina
 views remain the fallback. Label fields, codes, colours, permissions and AJAX
 action names are preserved; no migration is required for the templates.
 
+Add labels to a model screen (checklist)
+-----
+To add labels to a model's grid (`index`) and record (`view`) screens, change these places
+(working example: `cewood/cwmazapecapstrade` - `ProductController`, `ProductSettingsController`,
+`CwmpProductSearch`, `views/product/*`, `views/product-settings/labels.php`):
+
+| # | Place | What |
+|---|-------|------|
+| 1 | Model controller | actions `d3labelsattach` (`AttachAction`), `d3labelsremove` (`DeleteAction`) with `modelName` = model class; both in the access rules (URL class `accessRules()` if the controller has one) |
+| 2 | Settings controller (new or existing) | actions `d3labelscreate` (`CreateAction` + `sysCompanyId`), `d3labelsdefinitionedit` (`DefinitionEditAction`), `d3labelsdefinitionremove` (`DefinitionDeleteAction`) and an action that renders `D3LabelCreate`; all in the access rules |
+| 3 | Search model | `public $label_type`, rule `[['label_type'], 'safe']`, `QuerySearch::addFilter()` with the record id field (e.g. ``'`inv_invoice`.`id`'``) in the query used by `search()` and the Excel search |
+| 4 | `index` view | `D3LabelColumn` column, settings button `$this->setSettingButton([...settings route...])` |
+| 5 | Filter form (`_filter-fields.php`) | `label_type` drop down from `D3lDefinitionDictionary::getList($sysCompanyId, Model::class)` |
+| 6 | `view` view | `D3LabelList` widget (`readOnly` for users without attach/remove access) |
+
+No migration is needed - labels are defined by users on the settings page (or by a migration, see below).
+`D3LabelList` and `D3LabelCreate` post to the **current** controller (`d3labelsattach`, `d3labelscreate`...), so
+the actions must be in the controller that renders the widget.
+Claude Code skill: `claude/skills/d3labels-grid/SKILL.md`.
+
 Define Labels by migration
 -----
 Migration example for adding new label
@@ -187,6 +207,7 @@ class SettingsController extends LayoutController
                         'actions' => [
                             'labels',
                             'd3labelscreate',
+                            'd3labelsdefinitionedit',
                             'd3labelsdefinitionremove',
                         ],
                         'roles' => [
@@ -449,6 +470,21 @@ Add attribute label_type to search model
     
     QuerySearch::addFilter($query, $this->label_type, '`inv_invoice`.`id`');
 ```
+`label_type` is a definition id; `!<id>` (filter option of `filterNotAssignedLabel`) selects records
+without this label. If the search model's `scenarios()` returns `Model::scenarios()`, the attribute must
+be in `rules()`, otherwise it is not loaded.
+
+Filter field in the search form
+```php
+use d3yii2\d3labels\dictionaries\D3lDefinitionDictionary;
+
+<?= $form->field($model, 'label_type')
+    ->dropDownList(
+        D3lDefinitionDictionary::getList(Yii::$app->SysCmp->getActiveCompanyId(), CwbrProduct::class),
+        ['prompt' => '-']
+    )
+    ->label(Yii::t('d3labels', 'Labels')) ?>
+```
 
 Export to excel
 --------------
@@ -670,11 +706,15 @@ use d3yii2\d3labels\widgets\D3RefList;
 ]) ?>
 ```
 
-Claude Code skill
+Claude Code skills
 -
-`claude/skills/d3labels-ref/SKILL.md` – step-by-step procedure for adding a reference type
-(code constant, presenter, migration, `createRef()`, widget). Copy it to the project's
-`.claude/skills/d3labels-ref/` to use it as `/d3labels-ref`.
+- `claude/skills/d3labels-ref/SKILL.md` – step-by-step procedure for adding a reference type
+  (code constant, presenter, migration, `createRef()`, widget). Copy it to the project's
+  `.claude/skills/d3labels-ref/` to use it as `/d3labels-ref`.
+- `claude/skills/d3labels-grid/SKILL.md` – adds labels to a model's index/view screens
+  (controller actions, settings page, search filter, grid column, filter field, `D3LabelList`),
+  see [Add labels to a model screen](#add-labels-to-a-model-screen-checklist). Copy it to
+  `.claude/skills/d3labels-grid/` to use it as `/d3labels-grid`.
 
 # BACKUP
 `d3yii2\d3labels\components\D3LabelsBackup` is a SQL dump extension of

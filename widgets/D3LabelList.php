@@ -67,12 +67,16 @@ class D3LabelList extends D3Widget
         parent::init();
 
         $modelClassName = get_class($this->model);
-        $attachedDefIdList = D3lLabel::findModelAttachedLabels(
+        /** PHP 7.4 PDO returns ids as strings, PHP 8.1+ as int */
+        $attachedDefIdList = array_map(
+            'intval',
+            D3lLabel::findModelAttachedLabels(
                 $modelClassName,
                 $this->model->id
             )
-            ->select('d3l_label.definition_id')
-            ->column();
+                ->select('d3l_label.definition_id')
+                ->column()
+        );
 
         foreach(D3lDefinitionDictionary::rowlList($modelClassName, $this->sysCompanyId) as $defRow){
             if(in_array((int)$defRow['id'],$attachedDefIdList,true)){
