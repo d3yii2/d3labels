@@ -46,6 +46,8 @@ Module README: `vendor/d3yii2/d3labels/README.md`, section "Add labels to a mode
 - `D3LabelColumn` reads labels for all rows of the page in one query (`grid->dataProvider` or
   `dataProvider` option) – no N+1.
 
+Bulk "Pievienot birku" for checked grid rows: skill `d3labels-bulk`.
+
 ## Steps
 
 ### 1. Read first
